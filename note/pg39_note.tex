@@ -1,303 +1,707 @@
-\documentclass[11pt]{article}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern}
-\usepackage[letterpaper,margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{booktabs}
-\usepackage{enumitem}
-\usepackage{microtype}
-\usepackage{url}
+\documentclass[11pt]{amsart}
+\usepackage{amssymb}
 \usepackage[hidelinks]{hyperref}
 
-\setlist{itemsep=2pt,topsep=4pt}
-\theoremstyle{plain}
+\newcommand{\PG}{\mathrm{PG}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PGammaL}{\mathrm{P}\Gamma\mathrm{L}}
+\newcommand{\LEE}[1]{\textit{[LEE: #1]}}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
 
-\newcommand{\PG}{\mathrm{PG}}
-\newcommand{\PGL}{\mathrm{P\Gamma L}}
-\newcommand{\F}{\mathbb F}
-\newcommand{\file}[1]{\texttt{#1}}
-
-\title{No set of type $(2,5)$ with respect to lines\\in $\PG(3,9)$: a computer-assisted proof}
+\title[Line intersections in PG(3,9)]%
+  {No set of type $(2,5)$ with respect to lines in $\PG(3,9)$}
 \author{Lee Marshall}
-\date{Draft of 11 November 2026}
+\date{13 November 2026}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-\noindent
-A set of points of a projective space has type $(a,b)$ with respect to lines if every line meets it in exactly $a$ or exactly $b$ points, and both values occur.
-We prove that there is no set of type $(2,5)$, and hence none of type $(5,8)$, in $\PG(3,9)$.
-Together with the theorem of Tallini Scafati, in the form stated by Calderbank and Kantor (Bull.\ London Math.\ Soc.\ 18 (1986), Theorem 12.5) and the case $(0,n)$ cited there, this gives:
-for every prime power $q<25$ and every $r\ge 3$, a set of points of $\PG(r,q)$ that meets every line in exactly $a$ or $b$ points, both occurring, is a point, a hyperplane, or the complement of one of these.
-The proof reduces a hypothetical set to $174$ finite cases, which are refuted by SAT solving.
-The refutations are checked with the formally verified checker \texttt{cake\_lpr}.
-The reductions are short hand proofs, repeated by independent scripts.
-The proof files of the main refutations ($571$ GB) were not kept; we give the commands that regenerate them.
-The work was done with AI assistance and has not been peer reviewed.
+We give a computer-assisted proof that no point set in
+$\PG(3,9)$ meets every line in $2$ or $5$ points. By
+complementation there is also no set of type $(5,8)$. This
+settles the case identified by Gavrilyuk and Matkin as the
+first open case of the nontrivial two-intersection problem
+with respect to lines. With the cited parameter restriction
+and boundary classification, a section argument also excludes
+nontrivial two-intersection sets in $\PG(r,q)$ for $r\ge 3$
+and $q<25$. The proof reduces the problem to ten planar
+classes and 174 first-plane assignments, seven of which
+require a further split in the cloud proof. The 23 LRAT/CNF
+pairs for the completeness checks are archived and replayable.
+The other $1{,}391$ refutation proofs were checked when
+generated. The logged verdicts are retained, and the proofs
+themselves were deleted. For the $1{,}250$ cloud proofs
+regenerated locally, the regenerated proof hashes matched
+the recorded hashes.
 \end{abstract}
 
-\section{Introduction}
+\maketitle
 
-Let $O$ be a set of points of $\PG(r,q)$.
-It has \emph{type $(a,b)$ with respect to lines}, $a<b$, if every line meets $O$ in $a$ or $b$ points and both values occur.
-A point, a hyperplane, and the complements of these are of this kind (for example a point has type $(0,1)$); we call them \emph{trivial}.
-Calderbank and Kantor \cite[Theorem 12.5]{CK} state, for $r\ge 3$: if a non-trivial such set exists, then $q$ is an odd square and, up to complementation, $a=(q+1-\sqrt q(1-e))/2$ and $b=(q+1+\sqrt q(1+e))/2$ with $e=\pm1$, and the size of $O$ is given by an explicit formula.
-They add that no example is known.
-They attribute the result to Tallini Scafati; we have not read her papers and cite her only through \cite{CK} and later authors (\S\ref{sec:lit}).
+\section{Statement and context}
 
-For $q=9$ and $e=-1$ the formula gives type $(2,5)$ and $|O|\in\{260,287\}$; the complement has type $(5,8)$ and size $560$ or $533$.
-Gavrilyuk and Matkin \cite{GM} write that $\PG(3,9)$ with $(a,b)=(2,5)$ is the first open case.
-Kurz, Landjev, Pavese and Rousseva \cite{KLPR} write that no such set is known when $r>2$.
-Ihringer \cite{Ihr}, Section~5.2 and footnote~4, calls $(n,m,q)=(4,2,9)$ the first open case and says that the existence question for a two-intersection set with respect to lines in $\PG(3,9)$ has been open for more than five decades.
+A point set in $\PG(r,q)$ is of type $(a,b)$ with respect
+to lines if every line meets it in $a$ or $b$ points, where
+$a<b$. We call it a two-intersection set when both values
+occur. Its complement has type $(q+1-b,q+1-a)$.
 
 \begin{theorem}\label{thm:main}
-There is no set of points of $\PG(3,9)$ that meets every line in exactly $2$ or exactly $5$ points.
-Equivalently, there is no set of type $(2,5)$ and no set of type $(5,8)$ in $\PG(3,9)$.
+There is no point set of type $(2,5)$ in $\PG(3,9)$, and
+there is no point set of type $(5,8)$ in $\PG(3,9)$.
 \end{theorem}
 
-\begin{corollary}\label{cor:all}
-Let $q<25$ be a prime power, $r\ge3$, and let $O\subseteq\PG(r,q)$ meet every line in exactly $a$ or exactly $b$ points, $a<b$, both values occurring.
-Then $O$ is a point, a hyperplane, the complement of a point or the complement of a hyperplane.
+The statement includes the possibility that every line has
+the same intersection size. The counting identities in
+Section~\ref{sec:counts} use only the allowed line sizes,
+and the formulas impose that same condition.
+
+Tallini Scafati's theorem, as stated by Calderbank and Kantor
+\cite[Theorem~12.5]{CK}, applies in $\PG(r,q)$ for $r\ge 3$
+when neither the set nor its complement is empty, a point,
+or a hyperplane. For a set with two line intersection numbers
+the theorem forces $q$ to be an odd square and the pair to be
+\[
+  \left(\frac{q+1}{2}-\sqrt q,\frac{q+1}{2}\right)
+  \quad\text{or}\quad
+  \left(\frac{q+1}{2},\frac{q+1}{2}+\sqrt q\right).
+\]
+These two pairs are exchanged by complementation. The parameter restriction is due to Tallini Scafati.
+Calderbank and Kantor \cite{CK} and Gavrilyuk and Matkin \cite{GM}
+cite her 1966 notes \cite{TS66}; Kurz et al.\ \cite{KLPR},
+Napolitano \cite{Nap} and Ihringer \cite{Ihr} cite the 1972 and
+1976 papers \cite{TS72,TS76}. We have not consulted these papers,
+and we use the statement in \cite[Theorem~12.5]{CK}.
+
+Gavrilyuk and Matkin \cite{GM} identified $(2,5)$ in
+$\PG(3,9)$ as the first open case in 2018. They suggested
+using the planar sections classified by Penttila and Royle
+\cite{PR} and expressed doubt about the computational cost.
+Kurz, Landjev, Pavese, and Rousseva \cite[Section~5]{KLPR}
+reported in 2022 that no nontrivial example was known for
+$r>2$. Ihringer \cite[Section~5.2]{Ihr} identified the same
+first case in his 2024 survey and described the $\PG(3,9)$
+problem as having been open for more than five decades. The
+proof below establishes the planar orbit list it uses by a
+separate certified enumeration.
+
+\begin{corollary}\label{thm:cor}
+For every prime power $q<25$ and every $r\ge 3$, a
+two-intersection set with respect to lines in $\PG(r,q)$ is
+a point, a hyperplane, or the complement of one. The
+respective types of a point, a hyperplane, a point
+complement, and a hyperplane complement are $(0,1)$,
+$(1,q+1)$, $(q,q+1)$, and $(0,q)$.
 \end{corollary}
 
-The corollary depends on Theorem~\ref{thm:main}, on \cite[Theorem 12.5]{CK} and on the theorem for type $(0,n)$ (Section~\ref{sec:reduce}).
-The smallest case not covered is $q=25$, with $(a,b)=(8,13)$ or $(13,18)$ (our own arithmetic, Section~\ref{sec:reduce}).
+\begin{proof}
+Let $K$ have line intersection numbers $a<b$, both
+occurring. Napolitano's Corollary~4.4 \cite{Nap} excludes
+nontrivial sets of type $(0,n)$ for $r\ge 3$. Thus if
+$a=0$, then $K$ is a point or a hyperplane complement.
+If $b=q+1$, the complement has smaller intersection
+number $0$ and the same classification applies to it.
 
-\paragraph{What is and is not claimed.}
-We claim Theorem~\ref{thm:main}, modulo the trust base of Section~\ref{sec:trust}, and Corollary~\ref{cor:all}, modulo the cited theorems.
-We do not claim that Tallini Scafati's original papers were checked.
-We could not compare our planar classification (Section~\ref{sec:planar}) with the table of Penttila and Royle \cite{PR}; this is stated again in Section~\ref{sec:lit}.
+In the remaining range $0<a<b<q+1$, both values occur
+and the four configurations listed in the statement are
+excluded by their line types. The parameter restriction
+in \cite[Theorem~12.5]{CK} forces $q=9$ and, after
+possible complementation, $(a,b)=(2,5)$. Let $X$ be any
+projective $3$-subspace. Every line in $X$ is an ambient
+line, so every line of $X$ meets $K\cap X$ in $2$ or $5$
+points. An empty or full section would have line sizes $0$
+or $10$, respectively. A point, a plane, or the complement
+of either in $X$ would have one of the four line types
+listed above, all of which include a size outside
+$\{2,5\}$. A one-valued section with line size $2$ or $5$
+would still satisfy the hypothesis of
+Theorem~\ref{thm:main}. That theorem therefore excludes
+the section and hence $K$. The listed types follow by
+counting on lines through a point and on lines contained
+in or crossing a hyperplane.
+\end{proof}
 
-\section{Outline and the status of each step}\label{sec:outline}
+\section{Geometric reduction for Theorem~\ref{thm:main}}
 
-Every step carries a tag.
-\textbf{[H]}: proved by hand; the proof is in the file \file{PROOF-CHAIN.md}, and a finite check, where one exists, is repeated by a script.
-\textbf{[C]}: certified, that is, a CNF formula with a proof checked by \texttt{cake\_lpr}, and the formula is rebuilt from scratch by a script that uses only the Python standard library and compared by SHA-256 with a manifest.
-\textbf{[S]}: exact computation by an independent standard-library script, not formally certified.
-\textbf{[L]}: cited.
+\subsection{Sizes and the quotient at a point}\label{sec:counts}
 
-Throughout, $\F_9=\F_3[i]/(i^2+1)$.
-A $(2,5)$-set of $\PG(2,9)$ is a point set meeting every line in $2$ or $5$ points.
+Suppose $K$ is of type $(2,5)$ in $\PG(3,9)$ and put
+$k=|K|$. For a line $\ell$ put $x_\ell=|K\cap\ell|$.
+Each point is on 91 lines, and each ordered pair of distinct
+points determines a line. Therefore
+\[
+  \sum_\ell x_\ell=91k,\qquad
+  \sum_\ell x_\ell(x_\ell-1)=k(k-1).
+\]
+There are $7{,}462$ lines. Expanding
+$\sum_\ell(x_\ell-2)(x_\ell-5)=0$ using these two identities
+gives $k^2-547k+74620=0$, so $k=260$ or $287$. The
+vanishing product applies to each line even if the line
+size is constant throughout the space. The same counts
+within a plane, with 91 lines and 10 lines through each
+point, give $m^2-61m+910=0$ for the section size $m$.
+Thus every plane section has size $26$ or $35$.
 
-\subsection{Parameters and the star at a point}\label{sec:star}
-Suppose $K\subset\PG(3,9)$ meets every line in $2$ or $5$ points, $|K|=k$.
-Counting incidences and ordered pairs of points gives $k^2-547k+74620=0$, so $k=260$ or $k=287$ \textbf{[H]}.
-A plane $\pi$ meets $K$ in a $(2,5)$-set of $\PG(2,9)$, and the same count gives $|K\cap\pi|=26$ or $35$ \textbf{[H]}.
-Fix $P_0\in K$.
-A plane through $P_0$ with $26$ (resp.\ $35$) points of $K$ contains $5$ (resp.\ $2$) lines through $P_0$ that meet $K$ in exactly $2$ points.
-Let $\Sigma$ be the set of directions (points of the quotient plane $Q\cong\PG(2,9)$) of the lines through $P_0$ with two points of $K$.
-Then $\Sigma$ is a $(2,5)$-set of $Q$, with $|\Sigma|=26$ if $k=287$ and $|\Sigma|=35$ if $k=260$ \textbf{[H]}.
-\emph{(Checks: \file{replay/level0\_arith.py}, \file{replay/star\_setup.py}.)}
+Fix $P_0\in K$. In a plane through $P_0$, let $u$ and $v$
+count the $2$- and $5$-secants through $P_0$. Then
+$u+v=10$ and $u+4v=m-1$. Hence $u=5$ for $m=26$ and
+$u=2$ for $m=35$. In the quotient plane $Q\cong\PG(2,9)$
+at $P_0$, let $\Sigma$ be the set of directions of the
+$2$-secants through $P_0$. A line of $Q$ represents a plane
+through $P_0$ and meets $\Sigma$ in the $u$ directions just
+counted. In particular $\Sigma$ has type $(2,5)$, and the
+plane above a quotient line has section size $26$ exactly
+when that line is a $5$-secant of $\Sigma$. Over all 91
+directions one has $u+v=91$ and $u+4v=k-1$. This gives
+$|\Sigma|=26$ for $k=287$ and $|\Sigma|=35$ for $k=260$.
 
-\subsection{Classification of $(2,5)$-sets of $\PG(2,9)$}\label{sec:planar}
-Up to $\PGL(3,9)$ there are $3$ classes of $(2,5)$-sets of size $26$, with automorphism groups of orders $80,26,16$, and $7$ classes of size $35$, with orders $64,40,32,32,16,16,2$.
-They contain $9{,}634{,}464$ and $61{,}827{,}948$ labelled sets respectively.
-The proof has three parts.
-\begin{enumerate}[label=(\roman*)]
-\item \textbf{[H]} A $(2,5)$-set has a $5$-secant ($26$ resp.\ $56$ of them).
-Move one to the line $z=0$; its section is a $5$-subset $R$ of the ten points.
-$\PGL(2,9)$ has two orbits on $5$-subsets (of sizes $180$ and $72$).
-The translations of the affine plane move any point of $K$ off the line to the origin.
-The remaining stabiliser $H_R$ (orders $64$ and $160$) is broken by lexicographic leader constraints.
-\item \textbf{[C]} For each size $m\in\{26,35\}$ and each of the two $R$, the CNF ``planar instance, units for $R$ and the origin, lex-leader clauses, one blocking clause per known solution'' is unsatisfiable.
-These are four certificates (\file{certs/planar\_complete\_k\{26,35\}\_R\{0,1\}}, LRAT sizes $37$ MB, $37$ MB, $2.7$ GB, $1.6$ GB).
-So the solution lists (in total $1{,}345$ sets) contain every $(2,5)$-set in this frame.
-\item \textbf{[H]+[S]} A counting identity.
-The solutions are one per $H_R$-orbit, and the number of labelled $(2,5)$-sets is $\sum_i|\PGL(3,9)|/|\mathrm{Aut}_i|$ for the representatives.
-The identity is recomputed from the solution lists (\file{replay/planar\_count.py}) and from the class list; both give the numbers above.
-The orders $|\mathrm{Aut}_i|$ are recomputed without nauty by counting ordered projective frames (\file{replay/planar\_aut.py}); the pairs with equal order are checked inequivalent by an exhaustive search for an isomorphism.
-Hence the ten representatives are pairwise inequivalent, and their orbit sizes add up to the total: the classification is complete.
-\end{enumerate}
-The validity of every listed solution (all $91$ lines meet it in $2$ or $5$ points), the lex-leader property against all of $H_R$ and the construction of $H_R$ are checked directly by \file{replay/planar\_validity.py} (all $1{,}345$ solutions, nothing sampled).
-A cross-check independent of the whole pipeline (\file{replay/order3\_check.py}) shows by exhaustive search with two solvers that no $(2,5)$-set of $\PG(2,9)$ is invariant under a collineation of order $3$, in agreement with the group orders above, all of which are prime to $3$.
-Penttila and Royle \cite{PR} classified sets of type $(m,n)$ in the planes of order nine by computer in 1995.
-We could not obtain their table, so we have not compared their classes and group orders with ours.
-A dissertation \cite{LH} says that Penttila and Royle found a 35-set of type (2,5) in PG(2,9) admitting $P\Omega(3,3)$ (order 12); our classes have no group of order divisible by 3. We read this as loose wording but could not decide it without \cite{PR}.
+\subsection{Planar orbit classification}
 
-\subsection{Normalisation and the base formula}
-\textbf{[H]} By transitivity of $\PGL(4,9)$ and the lifting of the quotient group, we may assume that $\Sigma$ is one of the ten representatives: cases $A_0,A_1,A_2$ ($k=287$) and $C_0,\dots,C_6$ ($k=260$).
-Choose three non-collinear points $v_1,v_2,v_3$ of $\Sigma$ (the first such triple in point order).
-The elations with centre $P_0$, $(x,x_4)\mapsto(x,x_4+r\cdot x)$, fix $P_0$ and every line through it, and $r\mapsto(r\cdot v_1,r\cdot v_2,r\cdot v_3)$ is a bijection of $\F_9^3$; so we may also assume that the second point of $K$ on each line $P_0v_i$ lies at ``height $0$''.
-The units of a case are: $P_0\in K$, the three height-$0$ points, and the type (two-secant or not) of each of the $91$ lines through $P_0$.
-\emph{(Checks: \file{replay/lemma\_checks.py}, all $729$ elations and all $8$ homotheties on the actual geometry.)}
+There are three classes of size $26$ and seven of size $35$
+under $G=\PGammaL(3,9)$. To obtain an independent total count
+of the planar sets, move a $5$-secant to the line at infinity.
+Such a secant exists. If $x_2(m)$ and $x_5(m)$ count the
+two kinds of secants of a planar set of size $m$, then
+\[
+  x_2(m)+x_5(m)=91,\qquad
+  2x_2(m)+5x_5(m)=10m.
+\]
+Hence $x_5(m)=(10m-182)/3$, which is positive for both
+allowed sizes.
 
-The \emph{base formula} of a case has one variable per point of $\PG(3,9)$ ($820$), for each of the $7{,}462$ lines an exact dynamic-programming encoding of ``the number of points in $K$ is $2$ or $5$'', the cardinality constraint $|K|=k$, and the units; it has $490{,}402$ variables and about $2.57$ million clauses.
-\textbf{[H]} The encoding is exact in both directions (completeness, soundness and functionality of the auxiliary variables); the proof, with the clause-generating code quoted, is \file{ENCODER-SEMANTICS.md}.
-For the refutations only completeness is needed: every genuine set yields a model.
-\textbf{[S]} \file{replay/encoder\_exhaustive.py} tests all inputs of the production line and local-count shapes with independent model counting, random shapes, and the plane pipeline on $\PG(2,3)$ and $\PG(2,4)$; at the real sizes ($91$ and $820$ variables) it can only sample.
-\textbf{[C]} All ten base formulas are rebuilt from scratch and agree with the recorded hashes.
+The induced group $\PGammaL(2,9)$ has two orbits on the
+five-point subsets of the line at infinity, of sizes $180$
+and $72$. Fix a representative $R$ in each orbit. An affine
+translation fixes $R$ and can put the affine origin in the
+set. Keeping the lexicographically least assignment under
+the remaining stabilizer $H_R$ of the origin and $R$ retains
+one assignment per orbit. The two orders of $H_R$ are $64$
+and $160$.
 
-\subsection{First stage: sections of one plane}
-In each case let $\pi_1$ be the first plane through $P_0$ and two height-$0$ points that has $26$ points of $K$.
-The section $S=K\cap\pi_1$ is a $(2,5)$-set of the plane $\pi_1$ with prescribed line types through $P_0$ and with local counts: a point of $S$ lies on $d+3$ five-secants of $\pi_1$ and a point outside $S$ on $d$, $d=(m-20)/3$ \textbf{[H]}.
-Call the conjunction of these conditions the plane formula $G(\pi_1)$ ($91$ variables).
-The homotheties $h_\lambda=\mathrm{diag}(1,1,1,\lambda)$, $\lambda\in\F_9^*$, fix $P_0$, all lines through $P_0$ and all height-$0$ points, hence the units, and act on the sections \textbf{[H]}.
-\textbf{[C]} For each case, $G(\pi_1)$ plus one blocking clause for each section in the union of the $8$ homothety orbits of a list of representative sections is unsatisfiable (ten certificates, \file{certs/cover1\_*}, LRAT $48$--$248$ MB).
-So after applying a suitable $h_\lambda$ the section is one of the representatives.  There are $16$ or $18$ representatives per case, $174$ in all ($52$ in the cases $A$ and $122$ in the cases $C$).
-The blocked sets are expanded from the representatives by the script itself, so the representative lists need not be trusted.
-\textbf{[S]} \file{replay/cover\_asserts.py} checks, for every case, that the representatives list exactly the $91$ plane points ($88$ free), are valid sections, that the images are valid, that the stored cover formula equals the rebuilt one and blocks exactly the union of the orbits.
+For each of the four choices of size $m\in\{26,35\}$ and
+trace representative $R$, an archived LRAT/CNF pair
+certifies unsatisfiability of the planar formula with all
+listed assignments blocked. Each blocking clause excludes
+exactly the specified assignment to the points off the line
+at infinity. The four lists total $1{,}345$ entries. Direct
+checks verify their line intersections and lexicographic
+minimality, and independently reconstruct the groups $H_R$.
 
-\subsection{The $174$ cubes and the second stage}
-A \emph{cube} is the base formula plus $92$ unit clauses fixing a representative section and one further height-$0$ point.
-\textbf{[C]} Each of the $174$ cubes is refuted: $167$ directly (CaDiCaL with an LRAT proof, checked by \texttt{cake\_lpr}), and $7$ by a second split.
-For the seven cubes not closed within a two-hour solver limit, a second plane $\pi_2$ through $P_0$ meets $\pi_1$ in a line through $P_0$; $81$ points of $\pi_2$ lie off that line, one is fixed by the units, so $80$ are free.
-The sections of $\pi_2$ compatible with the cube form a list of $140$ or $122$ \emph{children}; a completeness certificate (the plane formula of $\pi_2$ with the section of $\pi_1$ and one blocking clause per child; nine certificates, \file{certs/cover2\_*}) shows that every set in the cube has one of these sections.
-All $1{,}224$ children are refuted.
-(Two further cubes were split although they had closed directly, so both proofs exist and the split is not needed: $C_2$ number $0$, by mistake, and $C_1$ number $4$, split locally on 13 November 2026 (second plane $10$, $140$ children) because the check of its direct proof needs a checker heap of $6500$ MB, more than the local machine allows.)
+For a fixed trace $R$, summing
+$|H_R|/|\operatorname{Stab}_{H_R}(S)|$ over the listed sets
+$S$ gives the number of framed sets containing the origin.
+Multiplication by $81/(m-5)$ removes the origin constraint,
+by counting incidences with affine points. Write $N(R)$
+for the resulting count. Counting pairs of a set and a
+five-secant yields
+\[
+  N_{\mathrm{total}}(m)x_5(m)
+    =91\bigl(180N(R_0)+72N(R_1)\bigr).
+\]
+The totals are $9{,}634{,}464$ and $61{,}827{,}948$,
+respectively. These equal the sums of
+$|G|/|\operatorname{Stab}_G(S)|$ for the proposed class
+representatives, with $|G|=84{,}913{,}920$. The stabilizer
+orders are $80,26,16$ for size $26$ and
+$64,40,32,32,16,16,2$ for size $35$. The stabilizer check
+enumerates images of an ordered projective frame and both
+field automorphisms. It also checks inequivalence for the
+two pairs with equal stabilizer order. The representatives
+are valid and their orbits are disjoint, so the count proves
+coverage. The enumeration and these computations are
+documented in Sections~1.3 and~6 of \path{PROOF-CHAIN.md}.
 
-\subsection{Assembly}
-Suppose $K$ exists.
-Then $k\in\{260,287\}$, and for $P_0\in K$ the set $\Sigma$ is a $(2,5)$-set of size $26$ or $35$, equivalent to exactly one representative; after normalisation $K$ satisfies the base formula of that case.
-Its section on $\pi_1$ satisfies $G(\pi_1)$, so after a homothety it is a representative, and $K$ satisfies a cube formula.
-That cube is refuted directly, or the section on $\pi_2$ is a child and $K$ satisfies a child formula, which is refuted.
-This is a contradiction.
-Table~\ref{tab:steps} lists all steps.
-Nothing about symmetry of $K$ itself is used.
+\subsection{Normalization and the base formulas}
 
-\begin{table}[!htb]
-\centering\small
-\begin{tabular}{@{}rlll@{}}
-\toprule
- & step & tag & where \\
-\midrule
-1 & $k\in\{260,287\}$, $m\in\{26,35\}$, $\Sigma$ is a $(2,5)$-set & H & \S\ref{sec:star} \\
-2 & frame reduction and lex leader & H & \S\ref{sec:planar}(i) \\
-3 & completeness of the four planar enumerations & C & \file{certs/planar\_complete\_*} \\
-4 & the $3+7$ classes are all classes & H+S & \file{planar\_count, planar\_aut, planar\_validity} \\
-5 & lifting, elation normalisation, units & H+S & \file{lemma\_checks} \\
-6 & encoder semantics & H+S & \file{ENCODER-SEMANTICS.md}, \file{encoder\_exhaustive} \\
-7 & all formulas are the intended files & C & \file{rebuild\_all.py} versus manifest \\
-8 & plane formula valid for sections & H & local counts \\
-9 & first-stage completeness (10), cube list & C+S & \file{certs/cover1\_*}, \file{cover\_asserts} \\
-10 & homothety reduction & H+S & \file{lemma\_checks} \\
-11 & $174$ cube refutations ($167$ + $7$) & C & manifest \\
-12 & second-stage completeness (8), $1{,}084$ children & C+S & \file{certs/cover2\_*} \\
-13 & LRAT checker & L & \texttt{cake\_lpr} \cite{TanHM} \\
-\bottomrule
+Choose coordinates with $P_0=(0:0:0:1)$. For a normalized
+direction vector $v\in\F_9^3$, write $(v:t)$ for the point
+of height $t$ on its line through $P_0$. Every quotient
+collineation lifts to one fixing $P_0$, using a block
+diagonal matrix $\operatorname{diag}(A,1)$ and a field
+automorphism applied to all four coordinates. We may
+therefore take $\Sigma$ to be its class representative.
+Choose the first noncollinear triple $v_1,v_2,v_3$ in
+that representative in the point order of the computation.
+Such a triple exists since a line has only ten points.
+The $2$-secant in direction $v_i$ contains exactly one
+further point $(v_i:t_i)$ of $K$. Linear independence of
+the three direction vectors gives a linear form $f$ with
+$f(v_i)=-t_i$. The elation
+\[
+          (x,t)\longmapsto(x,t+f(x))
+\]
+fixes every direction and places all three points at height
+zero. This gives cases A0--A2 for $k=287$ and C0--C6 for
+$k=260$.
+
+The base formula in conjunctive normal form (CNF) uses a
+Boolean variable for each of the $820$ points. It requires
+each line sum to lie in $\{2,5\}$ and the total sum to be
+$k$. Unit clauses fix $P_0$ and the three height-zero points
+in the set, and fix the line types through $P_0$ according
+to $\Sigma$.
+
+The sum constraints use a layered encoding. The state
+$(i,s)$ represents partial sum $s$ after $i$ inputs. A state
+is included if some prefix attains it and some suffix can
+reach an allowed total from it. For an allowed input,
+assigning exactly its prefix-sum states satisfies the
+initial-state and transition clauses. Conversely, the initial
+state and the forward clauses force that input's successive
+states, forbidding a transition whose destination was
+pruned. The backward clauses imply that any true state
+traces back to the initial state along the given inputs.
+The final state for $5$ thus indicates a $5$-secant.
+The argument and the other clause families are detailed
+in \path{ENCODER-SEMANTICS.md}.
+
+Every base formula has the same point variables, line
+gadgets, and number of unit clauses. The size gadget changes
+with $k$. Its unit-weight prefix-sum encoding has
+$(k+1)(821-k)$ states. The A formulas have $490{,}402$
+variables and $2{,}570{,}304$ clauses each, and the C formulas
+have $483{,}031$ variables and $2{,}540{,}820$ clauses each,
+as recorded in \path{logs/rebuild_all_full_final.log}.
+
+\subsection{The two plane covers}
+
+In each case choose the first line among $v_1v_2$, $v_1v_3$,
+and $v_2v_3$ that is a $5$-secant of $\Sigma$.
+The script \path{replay/cover_asserts.py} checks that such
+a line exists for each of the ten representatives. Its
+plane $\pi_1$ through $P_0$ has section size $26$ in
+either size family and contains two of the height-zero
+points.
+
+The plane formula requires the section size, its line
+intersection conditions, and the inherited point and line
+units. It also imposes the counts of $5$-secants through
+each point of the plane. If the section has size $m$, a
+point in it lies on $(m-11)/3$ of these secants, by counting
+the other $m-1$ section points on its ten incident lines.
+A point outside lies on $(m-20)/3$ of them, by counting all
+$m$ section points on its ten incident lines. Thus every
+section of a hypothetical $K$ satisfies the plane formula.
+
+The eight homotheties $(v:t)\mapsto(v:\lambda t)$, with
+$\lambda\in\F_9^\times$, fix $P_0$, each direction and each
+height-zero point. They preserve the base constraints and
+take the section on $\pi_1$ to its image on that plane.
+For each case, an archived LRAT/CNF pair establishes that
+the plane formula is unsatisfiable after adding clauses
+blocking every assignment in the union of the listed
+homothety orbits. Consequently an inverse homothety takes
+any admissible section to one of the representatives.
+
+Each representative specifies a \emph{cube}, an assignment
+to the 91 points of $\pi_1$, with 88 points free before the
+assignment. It is imposed on the base CNF by unit clauses.
+Cases A0, C0, and C3 each give 16 cubes and each other case
+gives 18, for $3\cdot16+7\cdot18=174$ cubes. These consist
+of 52 A cubes and 122 C cubes.
+
+For a split cube, the script \path{code/split_level2.py}
+examines candidate planes through $P_0$ other than $\pi_1$
+in quotient-line order. It enumerates sections compatible
+with the fixed cube up to one more than a prescribed cap.
+Among the planes examined, it keeps the first with the
+smallest number of sections in the range from two to the
+cap. The search stops at the prescribed plane limit or
+when the best count is at most 200. For
+\texttt{C1\_c04}, a search of up to 24 planes with cap
+$1{,}200$ selected plane 10 after a search of eight planes
+with cap 300 found no candidate. The recorded quotient-line
+indices are 1 for the five split A cubes and for
+\texttt{C0\_c15} and \texttt{C2\_c00}, 2 for
+\texttt{C6\_c08}, and 10 for \texttt{C1\_c04}.
+
+The selected plane $\pi_2$ meets $\pi_1$ in a line of ten
+points, all fixed by the cube. Let $v_j$ be the unique
+direction among $v_1,v_2,v_3$ outside the quotient line
+corresponding to $\pi_1$. The only base point unit outside
+$\pi_1$ fixes $(v_j:0)$. This point is one of the 81 points
+of $\pi_2$ off the common line exactly when $v_j$ lies on
+the quotient line corresponding to $\pi_2$. The replay
+checks this inclusion for all nine selected planes. The
+direction is $v_2$ for \texttt{C1\_c04} and $v_1$ for
+\texttt{C6\_c08}. Thus there are 80 free points in each
+recorded split. A plane whose quotient line omits $v_j$
+would have 81 points to assign off the common line. The
+plane search uses a section count to choose a split, and
+the completeness check uses the actual fixed and free
+points of that split.
+
+The section size on $\pi_2$ is $26$ or $35$ as determined
+by its quotient line. A \emph{child} assigns the free
+points of $\pi_2$ and adds the corresponding unit clauses
+to the cube formula. For each split, an archived LRAT/CNF
+pair certifies that the second-plane formula is
+unsatisfiable with the common line and the inherited
+units fixed and all listed children blocked. Thus every
+compatible section appears in the list. The replay script
+\path{replay/cover_asserts.py} recomputes the overlaps,
+verifies the listed assignments and the orbit expansions,
+and checks that the cover formulas block exactly the
+required assignments.
+
+A hypothetical $K$ therefore gives a model of a cube formula
+or, if the cube is handled by a split, of one of its child
+formulas. The logged refutation verdicts for these branches
+are described below. They give the $(2,5)$ assertion of
+Theorem~\ref{thm:main}. Each line has ten points, so the
+complement of a $(5,8)$ set would have type $(2,5)$.
+
+\section{Certificate counts and verification}
+
+\subsection{Formulas and refutations}
+
+The cloud proof has 167 monolithic refutations and closes
+the other seven cubes by splitting them. The cloud run also
+split \texttt{C2\_c00}, for which it already had a verified
+monolithic refutation. A ninth split, made locally, covers
+\texttt{C1\_c04}, another cube with a monolithic cloud
+refutation. Seven of the nine splits have 140 children and
+the other two have 122.
+
+\begin{center}
+\begin{tabular}{lrr}
+Formulas & Count & Archived LRAT/CNF pairs \\
+\hline
+Base cases & 10 & 0 \\
+Monolithic cube refutations & 167 & 0 \\
+Children of eight cloud splits & 1,084 & 0 \\
+Children of the local split & 140 & 0 \\
+First-plane completeness & 10 & 10 \\
+Second-plane completeness & 9 & 9 \\
+Planar enumeration completeness & 4 & 4 \\
+\hline
+Total & 1,424 & 23
 \end{tabular}
-\caption{Steps of the proof and their status.}\label{tab:steps}
-\end{table}
+\end{center}
 
-\section{Reduction from all $q<25$ and $r\ge3$ to $\PG(3,9)$}\label{sec:reduce}
+The 23 completeness pairs are archived and replayable.
+The other $1{,}391$ refutation proofs were checked using
+\texttt{cake\_lpr} when generated. Their logged verdicts
+are retained, and the LRAT files were deleted after
+checking. The total comprises $1{,}251$ cloud proofs
+($167$ cubes and $1{,}084$ children, $571$ GB) and
+140 proofs for the local split ($33.3$ GB).
 
-\paragraph{From $r\ge 4$ to $r=3$.}
-Let $O\subseteq\PG(r,q)$ have type $(a,b)$, $r\ge4$.
-If $0<a<b<q+1$, any solid $X$ meets $O$ in a non-empty proper subset $S$ all of whose lines meet it in $a$ or $b$ points.
-Only one value on the lines of $X$ is impossible (counting $|S|$ from a point inside and a point outside $S$ gives $1+(q^2+q+1)(c-1)=(q^2+q+1)c$), and $S$ is not a point, a hyperplane of $X$ or a complement of one, since these have values $0$ or $1$ or $q$ or $q+1$.
-So $S$ is non-trivial of type $(a,b)$ in $\PG(3,q)$.
-If $a=0$, take a line with $b$ points and a solid containing it, to get a non-empty proper subset of $\PG(3,q)$ whose lines meet it in $0$ or $b$ points, both values occurring; the counting conditions in the next paragraph and \cite{Nap} leave only $b=1$ and $b=q$, and these force $O$ itself to be a point or the complement of a hyperplane; the case $b=q+1$ with $a>0$ is the complement of a set whose first value is $0$ and is handled by complementation.
-This agrees with the remark in the proof of \cite[Theorem 12.5]{CK} that one may assume $r=3$.
-\textbf{[H]} (written out in \file{LITERATURE-CHECK.md}, Section~3).
+The local rerun regenerated and checked $1{,}250$ of the
+cloud proofs with \texttt{cake\_lpr}, comprising 166 cube
+proofs and all $1{,}084$ cloud child proofs. For each,
+the regenerated CNF and LRAT SHA-256 digests matched the
+cloud records. The verdict, conflict count, and proof size
+also agreed. This comparison used the recorded hashes
+because the original proof files had been deleted. The
+regenerated branch proofs were also deleted after checking.
 
-\paragraph{From $q<25$ to $q=9$, $r=3$.}
-By \cite[Theorem 12.5]{CK}, a non-trivial set of type $(a,b)$ in $\PG(r,q)$, $r\ge3$, forces $q$ to be an odd square; the only odd square below $25$ is $9$, and then $(a,b)$ is $(2,5)$ or $(5,8)$.
-\textbf{[S]} As a cross-check of this arithmetic we solved, for every prime power $q\le32$ and every $0\le a<b\le q+1$, the line-moment equation together with the integrality of point-local and plane-section counts.
-Besides the trivial types, the only survivors are the types $(0,t)$ with $t=2,3,4,5$ at $q=4,9,16,25$, the types $(2,5),(5,8)$ at $q=9$, and $(8,13),(13,18)$ at $q=25$.
-The types $(0,t)$ are excluded by Napolitano \cite[Corollary 4.4]{Nap}, which credits Tallini Scafati: for $r\ge3$ a set of type $(0,n)$ with respect to lines has $n=1$ or $n=q$ and is a point or the complement of a hyperplane.
-The case $(2,5)$ at $q=9$, $r=3$ is Theorem~\ref{thm:main}.
+The monolithic \texttt{C1\_c04} LRAT was $4.96$ GB and
+required a $6500$ MB checker heap, beyond the $6$ GB limit
+of the local Windows Subsystem for Linux (WSL) environment.
+The local run closed this cube using plane 10.
+Its second-plane completeness pair is archived, and its
+140 child proofs were checked locally when generated.
+The 140 children have local records only. Consequently,
+the local checks close all 174 cubes, 166 directly and
+eight by splits.
 
-\section{Verification}
+The reported $77.5$ CPU-hours are the sum of recorded
+solver and checker times for the $1{,}250$ proofs
+regenerated in local WSL. The 140 local children added
+$4.2$ CPU-hours, $3.7$ for solving and $0.5$ for checking.
+The roughly $125$ CPU-hour regeneration estimate in the
+result-folder README uses the Modal manifest timings for
+all $1{,}251$ cloud proofs, about $72$ hours for cubes and
+$47$ hours for children. With the earlier cover computations
+this rounds to about $120$ hours in \path{PROOF-CHAIN.md}.
+Adding the local split and its cover gives the roughly $125$
+hour figure. The figures thus differ in both timing source
+and jobs included. The $77.5$ hour figure is the observed
+local comparison time, and the $125$ hour figure is a
+budget based chiefly on the original cloud run.
 
-\paragraph{Tools.}
-CaDiCaL 3.0.1 (upstream commit \texttt{c607304}\dots, \texttt{-O3 -DNDEBUG}), binary SHA-256 \texttt{f30ecc0f\dots}, run as \texttt{cadical -t 7200 --lrat=true --binary=true --congruence=false} \cite{BFFF};
-\texttt{cake\_lpr} \cite{TanHM} built from upstream commit \texttt{a36874a8}\dots, binary SHA-256 \texttt{272a75de\dots}, run as \texttt{cake\_lpr --CML\_HEAP\_SIZE=<MB> --CML\_STACK\_SIZE=1000 cnf lrat}; a result counts only if its last line is \texttt{s VERIFIED UNSAT}.
-The solver's own answer is not trusted.
-Full hashes and commits are in \file{PROOF-CHAIN.md}, Section~4.
+The Modal cube jobs generally used one core and 4 GiB
+per container. The checker for the monolithic
+\texttt{C1\_c04} proof used an 8 GiB container.
+Section~4 of \path{PROOF-CHAIN.md} records the build
+commits and binary SHA-256 digests for the solver and
+checker used on Modal and in the local rerun.
 
-\paragraph{Formulas.}
-$4$ planar-completeness, $10$ base, $167$ monolithically refuted cubes, $1{,}224$ children, and $19$ completeness formulas ($10$ first-stage, $9$ second-stage).
-The cube and child formulas are not stored; the script \file{replay/rebuild\_all.py} (standard library, about $33$ s) rebuilds all $1{,}424$ formulas from scratch, with its own $\F_9$, $\PG(3,9)$, star set-up and encoder, and compares each SHA-256 with \file{certs/manifest.jsonl}: no mismatch.
+\subsection{Replay}
 
-\paragraph{Where the proofs were checked.}
-The $167$ cubes and $1{,}084$ children were solved and checked with \texttt{cake\_lpr} in cloud containers (one core and $4$ GiB each; one cube needed $8$ GiB because the checker's heap was exhausted at $3000$ MB), and only the verdict and the hashes of the formula and proof were returned.
-The proofs total $571$ GB and were deleted after checking.
-The $140$ children of the split of $C_1$ number $4$ were solved and checked locally only ($33.3$ GB of proofs, deleted after checking).
-Solving is deterministic: re-running the same binary on the same formula gives the same proof bit for bit.
-We then regenerated the cloud certificates locally with the same binaries: $1{,}250$ of the $1{,}251$ ($166$ of the $167$ directly closed cubes and all $1{,}084$ children; $77.5$ CPU-hours of solving and checking; a first part of $299$ was done on 11 November 2026, the rest, $951$ certificates, finished on 13 November 2026): all $1{,}250$ agree with the cloud records in status, conflict count, proof size, proof SHA-256 and formula SHA-256, and none timed out or failed the checker.
-The one cube not regenerated is $C_1$ number $4$ (proof $4.96$ GB, checker heap $6500$ MB); it is closed locally by its split, whose completeness proof and $140$ children were all verified locally.
-So each of the $174$ cubes has a refutation that was verified on the local machine.
-The $19$ completeness proofs and the $4$ planar proofs are stored (\file{certs/}); On 11 November 2026 we re-ran \texttt{cake\_lpr} (binary SHA-256 \texttt{272a75de\dots}, heap $2000$ MB, one thread, about four minutes) on the $18$ completeness proofs then existing and all $4$ planar proofs: all $22$ gave \texttt{s VERIFIED UNSAT}, and the SHA-256 of each formula and proof equals the manifest (\file{logs/cake\_recheck\_local.log}); the $19$th (\file{cover2\_C1\_c04}) was checked the same way on 13 November 2026 (\file{logs/cake\_recheck\_c1c04cover.log}).
+The replay code, case lists, manifest, and logs are in
+\url{https://github.com/LeeMarshall1113/ai-math-results/tree/main/results/pg39-type25}.
+The 23 retained LRAT/CNF pairs are archived on Zenodo \cite{ZCert},
+\url{https://doi.org/10.5281/zenodo.24259948}.
+This note has its own Zenodo record \cite{ZNote},
+\url{https://doi.org/10.5281/zenodo.24451165}.
+The proof chain is in \path{PROOF-CHAIN.md}.
+The files \path{certs/manifest.jsonl} and
+\path{certs/PROOF-INDEX.tsv} give the certificate records
+and branch index. The latter has $1{,}398$ rows for the
+174 cubes and $1{,}224$ children. The comparison records
+are summarized in \path{results/full_vs_local.json}.
 
-\paragraph{Independent checks of the hand steps.}
-\file{replay/lemma\_checks.py} (elations, homotheties, local counts on the actual geometry), \file{replay/cover\_asserts.py}, \file{replay/planar\_validity.py}, \file{replay/planar\_count.py}, \file{replay/planar\_aut.py}, \file{replay/encoder\_exhaustive.py} and \file{replay/order3\_check.py}.
-They are written in the standard library only, run in seconds to minutes, and each raises on failure.
-The proof was also reviewed by a second AI system acting as a referee; its report found no mathematical error and asked for several of these checks, which were then written; the exchange is in the archive.
-
-\paragraph{Compute.}
-From the manifest: the $167$ cubes took $72$ CPU-hours of solving, the $1{,}084$ children $47$, the $18$ earlier completeness proofs $0.15$; in all about $120$ CPU-hours, about $15$ hours on $8$ threads; the local split of $C_1$ number $4$ adds $4.2$ CPU-hours.
-The four planar enumerations took about $1.1$ CPU-hours of solving.
-
-\subsection{Trust base and limitations}\label{sec:trust}
-\begin{itemize}
-\item \texttt{cake\_lpr}, the CakeML compiler and the HOL4 proof of the checker are cited, not re-checked. CaDiCaL is not trusted.
-\item The refutation proofs were deleted after checking, so a reader trusts the drivers' records (formula hash, proof hash and size, the checker's last line) or re-runs them. For $1{,}250$ of the $1{,}251$ cloud certificates the local run agrees bit for bit with the cloud run, and the remaining cube is closed by a split verified locally only; no refutation rests on a cloud verdict alone. The proofs can be regenerated in about $125$ CPU-hours with the commands below.
-\item The hand lemmas (parameters, star, normalisation, homotheties, local counts) are proved in the text and machine-checked on the actual geometry, but are not formalised in a proof assistant.
-\item Exactness of the encoder at the real sizes rests on the size-independent proof and on exhaustive tests of small shapes and sampling at full size, not on enumeration (there are about $10^{23}$ subsets of size $26$ of $91$ points).
-\item The base formula as a whole has no positive example (that is the theorem). As a control, the same machinery finds a set of type $(1,4,10)$ with $280$ points on a Hermitian surface and the exact check accepts it.
-\item The planar classification has not been compared with \cite{PR}.
-\item The note has not been peer reviewed.
-\end{itemize}
-
-\section{Related work, citations and novelty}\label{sec:lit}
-Calderbank--Kantor \cite{CK} attribute their Theorem 12.5 to Tallini Scafati's 1966 notes \cite{TS66}; Kurz et al.\ and Ihringer cite \cite{TS72} and \cite{TS76}; Gavrilyuk--Matkin cite \cite{TS66} and \cite{CK}.
-We cite her through \cite{CK} and have not read these papers.
-Gavrilyuk and Matkin \cite{GM} remark that all planar sections of a hypothetical set are the $(2,5)$-sets of $\PG(2,9)$ found by Penttila and Royle, that one could try a computer search, and that it would probably require too much computational effort.
-Our first step is that remark.
-We searched the web, arXiv, and the cited papers for a proof or a partial result on $\PG(3,9)$ and found none; the search was repeated on 15 November 2026 (arXiv, Zenodo, and web search standing in for GitHub and Google Scholar), again with no result, and is recorded in the file \texttt{LITERATURE-CHECK.md}.
-
-\section{Reproduction and availability}
-All commands run from the folder \file{pg39/} of the archive.
+\paragraph{Formula reconstruction.}
+From the result directory run
 \begin{verbatim}
-python replay/rebuild_all.py --selftest   # 1,424 formulas vs manifest, stdlib, ~40 s
-python replay/cover_asserts.py --lrat     # cover logic, ~40 s
-python replay/planar_validity.py          # planar lists, ~6 s
-python replay/planar_count.py; python replay/planar_aut.py
-python replay/lemma_checks.py; python replay/level0_arith.py
-python replay/encoder_exhaustive.py       # ~2.5 min (--quick: shorter)
-python replay/order3_check.py
-# re-check a certificate (stored ones: certs/cover*, certs/planar*):
-cake_lpr --CML_HEAP_SIZE=2000 --CML_STACK_SIZE=1000 X.cnf X.lrat
-# check that the cube formulas of a case are the manifest's (writes nothing):
-python replay/rebuild_all.py --only cubes --cases A0
-# regenerate and check one refutation (about 125 CPU-hours for all; this cube about 55 minutes; WSL;
-# set ROOT and the tool paths at the top of the script; needs the base formulas cnf/ from Zenodo):
-python3 code/a_slice_driver.py results/full_rerun_stage3.json --only C0_c08 --dry --out one --workers 1
-# the driver writes the formula, runs
-#   cadical -t 7200 --lrat=true --binary=true --congruence=false X.cnf X.lrat
-#   cake_lpr --CML_HEAP_SIZE=2000 --CML_STACK_SIZE=1000 X.cnf X.lrat
-# and compares hashes and conflict counts with the cloud record
+python replay/rebuild_all.py --selftest
 \end{verbatim}
-The single-cube command above was run once on 15 November 2026 in the working tree (one thread: 49 minutes of solving, 6 of checking); the formula and proof hashes and the conflict count equal the cloud record (\texttt{results/one\_dry.jsonl}).
-Code, scripts, the cube and split lists, manifest and logs are at \url{https://github.com/LeeMarshall1113/ai-math-results/tree/main/results/pg39-type25}; the large formulas and the stored proofs are at \url{https://doi.org/10.5281/zenodo.24259948}.
+This runs encoder self-tests and checks the SHA-256 digests
+of $1{,}424$ reconstructed CNFs. The ten base digests are
+in \path{results/modal_base_sha256.json}, and the remaining
+digests are in the manifest. The seven cubes handled only
+by splits have no monolithic refutation entries in the
+manifest. The script reports those seven tags separately.
+The digest checks establish formula agreement.
+
+\paragraph{Archived proof checking.}
+Place the retained pairs in \path{certs/} and use a Linux
+build of \texttt{cake\_lpr}. Set the certificate and checker
+paths in \path{replay/cake_recheck_local.sh}, run the script,
+and compare the reported formula and proof digests with the
+manifest. For each pair the checker must report
+\texttt{s VERIFIED UNSAT}. The logs
+\path{logs/cake_recheck_local.log} and
+\path{logs/cake_recheck_c1c04cover.log} record checks of the
+first 22 pairs and the final second-plane cover, respectively.
+With the cover pairs in place,
+\begin{verbatim}
+python replay/cover_asserts.py --lrat
+\end{verbatim}
+checks cover construction and matches the cover proof
+digests. The LRAT inferences are checked by \texttt{cake\_lpr}.
+
+\paragraph{Planar orbit checks.}
+From the result directory run
+\begin{verbatim}
+python replay/planar_validity.py
+python replay/planar_count.py
+python replay/planar_aut.py
+\end{verbatim}
+The first script checks the framed lists for validity and
+lexicographic minimality and reconstructs the frame groups.
+The second recomputes the total number of planar sets
+from the framed lists and compares it with the sum of the
+ten orbit sizes. The third recomputes the stabilizer orders
+by counting frame maps and checks inequivalence of the
+representatives with equal stabilizer order. These checks
+and the four planar completeness pairs establish coverage
+of the ten base cases.
+
+\paragraph{Regeneration of refutations.}
+The driver \path{code/a_slice_driver.py} writes formulas
+from the base CNFs and job lists, runs CaDiCaL 3.0.1 in
+binary LRAT mode, and checks the resulting LRAT with
+\texttt{cake\_lpr}. The default solver flags are
+\begin{verbatim}
+-t 7200 --lrat=true --binary=true --congruence=false
+\end{verbatim}
+with per-job time limits where specified in the job list.
+The cloud comparison job lists are
+\path{results/full_rerun_stage1.json} through
+\path{results/full_rerun_stage3.json}. Set the paths at
+the top of the driver and place the required base CNFs in
+\path{cnf/}. The program \path{code/full.py} writes the
+base CNF for a given case family and class index. For
+example, the following commands generate the base CNF for
+C0 and regenerate and check the proof for one of its cubes.
+\begin{verbatim}
+mkdir -p cnf
+python3 code/full.py C 0
+python3 code/a_slice_driver.py results/full_rerun_stage3.json \
+    --only C0_c08 --dry --out one --workers 1
+\end{verbatim}
+The driver checks the regenerated proof and records its
+digest. Compare its formula and proof digests with the
+manifest. The historical local comparison is implemented
+in \path{code/full_vs_local.py}. To follow the local
+route for \texttt{C1\_c04}, replay its archived cover and
+use the 140 jobs in \path{results/c1c04_jobs.json} with
+\path{code/c1c04_driver.py}.
+
+\subsection{Scope of the checks}
+
+CaDiCaL 3.0.1 supplies the certificates in LRAT
+format \cite{CaDiCaL,LRAT}. For each CNF the unsatisfiability
+claim rests on the verdict of \texttt{cake\_lpr}, which
+checks the certificate inferences. Tan, Heule, and Myreen
+\cite{CakeLPR} describe the checker and its verification in
+HOL4 using CakeML's binary code extraction toolchain.
+For the deleted branch proofs, a reader can consult the
+logged verdicts and hashes or regenerate and check the
+proofs.
+
+The incidence counts, normalization, homothety argument,
+and encoder semantics are hand proofs. The scripts provide
+finite checks of their use on the actual geometry.
+\path{replay/lemma_checks.py} checks all eight homotheties,
+all 729 elations, and the local counts on all $1{,}345$
+planar list entries. It samples 300 invertible matrices
+for the quotient lift and checks both field automorphisms.
+\path{replay/encoder_exhaustive.py} tests every input to
+the production line and local-count gadgets, tests small
+encodings exhaustively, and samples the larger size gadgets.
+These computations supplement the hand proofs. The
+geometry-to-CNF argument has no proof-assistant formalization.
+
+Lane-Harvard's dissertation attributes to Penttila and
+Royle a 35-point set of type $(2,5)$ in $\PG(2,9)$
+with $\mathrm{P}\Omega(3,3)$ symmetry.\footnote{Elizabeth
+Lane-Harvard,
+\href{https://api.mountainscholar.org/server/api/core/bitstreams/4236dee6-1646-4a51-9ef2-b7559c9e0ddf/content}
+{\emph{New Constructions of Strongly Regular Graphs}},
+Ph.D.\ dissertation, Colorado State University, 2014,
+Section~4.4.1.}
+This attribution conflicts with Penttila and Royle's
+Table~7 \cite{PR}. The group $\mathrm{P}\Omega(3,3)$
+contains an element of order $3$, and none of the
+stabilizer orders in the $\PG(2,9)$ column of Table~7
+is divisible by $3$. Section~8.2 of \cite{PR} gives
+stabilizer orders $64$ and $40$ for the two 35-point
+constructions it describes. Our frame count in
+\path{replay/planar_aut.py}, recorded in
+\path{logs/planar_aut.log}, gives the orders
+$64,40,32,32,16,16,2$ for the seven 35-point classes.
+The source of the discrepancy is unresolved. The proof
+uses the independently certified planar enumeration and
+the orbit calculations above.
+
+An order-$3$ collineation cannot stabilize a set of type
+$(2,5)$ in $\PG(2,9)$. Its image in the field automorphism
+group of order $2$ is trivial, so it has a linear
+representative $A$ with $A^3$ scalar. The cube map on
+$\F_9^\times$ is bijective, so we may scale $A$ to satisfy
+$A^3=I$. In characteristic $3$ this gives $A=I+N$ with
+$N^3=0$ and $N\ne 0$. In either nontrivial Jordan form,
+the first two vectors in a Jordan chain of length at
+least two span an invariant two-dimensional subspace on
+which $N$ has rank one. Its projective line has exactly
+one fixed point, and all other point orbits have size $3$.
+An invariant set therefore meets this line in $0$ or $1$
+points modulo $3$, whereas both allowed intersection
+sizes are $2$ modulo $3$.
+
+The orbit enumeration in \path{replay/order3_check.py}
+and an independent SAT encoding also give the order-$3$
+exclusion. Details are in \path{LITERATURE-CHECK.md}.
+
+An AI system carried out an adversarial review. No human
+has refereed the result.
+
+\section{Remaining cases}
+
+For $\PG(2,9)$, the independent enumeration agrees with
+Tables~6 and~7 of Penttila and Royle \cite{PR} in both the
+class counts and the stabilizer-order multisets. The three
+26-point classes have stabilizer orders $80,26,16$, and
+the seven 35-point classes have orders
+$64,40,32,32,16,16,2$.
+
+The smallest odd square order allowed by the parameter
+restriction after Corollary~\ref{thm:cor} is $25$, with
+pairs $(8,13)$ and $(13,18)$. The question is whether a
+nontrivial two-intersection set with respect to lines
+exists in $\PG(r,q)$ for any $r\ge 3$ and odd square
+$q\ge25$. An alternative proof of Theorem~\ref{thm:main}
+without SAT would also be of interest.
 
 \section*{Use of AI}
-The search, the encodings, the certificates and the first draft of this note were produced by AI assistants (Claude, Anthropic) under the author's direction.
-An adversarial review was carried out by a second AI system.
-No human has refereed it.
-The author takes responsibility for the content.
+AI systems were used to run this project, including search, computation, verification and drafting parts of the text. The author directed the work, reviewed and edited the paper, and takes full responsibility for its contents.
 
-{\footnotesize
+Roles: Anthropic's Claude designed the encodings, ran CaDiCaL to generate the LRAT certificates, and ran \texttt{cake\_lpr} to check them;
+OpenAI's GPT, run through Codex, reviewed the work adversarially; a local Gemma model drafted parts of the text.
+The work has not been peer reviewed.
+
 \begin{thebibliography}{99}
-\setlength{\itemsep}{1pt}
-\bibitem{CK} R.~Calderbank and W.~M.~Kantor, \emph{The geometry of two-weight codes}, Bull.\ London Math.\ Soc.\ \textbf{18} (1986), no.~2, 97--122. doi:10.1112/blms/18.2.97. Theorem 12.5 read in the open scan at \url{https://darkwing.uoregon.edu/~kantor/PAPERS/2-WeightCodes.pdf}.
-\bibitem{GM} A.~L.~Gavrilyuk and I.~Matkin, \emph{Cameron--Liebler line classes in $\mathrm{PG}(3,5)$}, arXiv:1803.10442 (2018); J.\ Combin.\ Des.\ \textbf{26} (2018), no.~12, 563--580. doi:10.1002/jcd.21625.
-\bibitem{Ihr} F.~Ihringer, \emph{A survey of Cameron--Liebler sets and low degree Boolean functions in Grassmann graphs}, arXiv:2411.16288 (v1 Nov 2024, v2 Jun 2025); accepted to the conference volume of Sum(m)it280.
-\bibitem{KLPR} S.~Kurz, I.~Landjev, F.~Pavese and A.~Rousseva, \emph{The geometry of $(t \bmod q)$-arcs}, arXiv:2211.16793 (2022); Des.\ Codes Cryptogr.\ \textbf{93} (2025), no.~2, 359--372. doi:10.1007/s10623-023-01290-w.
-\bibitem{LH} E.~Lane-Harvard, \emph{New constructions of strongly regular graphs}, PhD dissertation, Colorado State University, 2014. \url{http://hdl.handle.net/10217/83754}, doi:10.25675/3.022716.
-\bibitem{Nap} V.~Napolitano, \emph{Two character sets in finite linear spaces}, Contrib.\ Discrete Math.\ \textbf{3} (2008), no.~1, 123--133. doi:10.55016/ojs/cdm.v3i1.61962. % UNVERIFIED (page range 123--133 not confirmed; journal page and Crossref list none)
-\bibitem{PR} T.~Penttila and G.~F.~Royle, \emph{Sets of type $(m,n)$ in the affine and projective planes of order nine}, Des.\ Codes Cryptogr.\ \textbf{6} (1995), 229--245. doi:10.1007/BF01388477. (Bibliographic data from zbMATH; full text not accessible to us.)
-\bibitem{TS66} M.~Tallini Scafati, \emph{$(k,n)$-archi di un piano grafico finito, con particolare riguardo a quelli con due caratteri}, Note I, II, Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{40} (1966), 812--818, 1020--1025. % UNVERIFIED (pages as in Calderbank--Kantor; another bibliography gives 1020--1024; no primary record found)
-\bibitem{TS72} M.~Tallini Scafati, \emph{Calotte di tipo $(m,n)$ in uno spazio di Galois $S_{r,q}$}, Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{53} (1972), no.~1--2, 71--81.
-\bibitem{TS76} M.~Tallini Scafati, \emph{Sui $k$-insiemi di uno spazio di Galois $S_{r,q}$ a due soli caratteri nella dimensione $d$}, Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{60} (1976), no.~6, 782--788. % UNVERIFIED (pages and issue as given by Ihringer; no primary record opened)
-\bibitem{TanHM} Y.~K.~Tan, M.~J.~H.~Heule and M.~O.~Myreen, \emph{cake\_lpr: verified propagation redundancy checking in CakeML}, TACAS 2021, LNCS 12652, 223--241. doi:10.1007/978-3-030-72013-1\_12.
-\bibitem{BFFF} A.~Biere, T.~Faller, K.~Fazekas, M.~Fleury, N.~Froleyks and F.~Pollitt, \emph{CaDiCaL 2.0}, CAV 2024, LNCS 14681, 133--152. doi:10.1007/978-3-031-65627-9\_7. We used version 3.0.1 of the solver, \url{https://github.com/arminbiere/cadical}.
+
+\bibitem{CK}
+R.~Calderbank and W.~M.~Kantor,
+\emph{The geometry of two-weight codes},
+Bull.\ London Math.\ Soc.\ \textbf{18} (1986), 97--122.
+\url{https://doi.org/10.1112/blms/18.2.97}.
+
+% id: arXiv:1612.02353
+\bibitem{LRAT}
+L.~Cruz-Filipe, M.~J.~H.~Heule, W.~A.~Hunt, Jr.,
+M.~Kaufmann, and P.~Schneider-Kamp,
+\emph{Efficient certified RAT verification},
+in: Automated Deduction -- CADE 26, Lecture Notes in Comput.\ Sci.,
+Springer, 2017, 220--236.
+\url{https://doi.org/10.1007/978-3-319-63046-5_14}; arXiv:1612.02353.
+
+\bibitem{GM}
+A.~L.~Gavrilyuk and I.~Matkin,
+\emph{Cameron--Liebler line classes in $\PG(3,5)$},
+J.\ Combin.\ Des.\ \textbf{26} (2018), 563--580.
+\url{https://doi.org/10.1002/jcd.21625}; arXiv:1803.10442.
+
+\bibitem{Ihr}
+F.~Ihringer,
+\emph{A survey of Cameron--Liebler sets and low degree
+Boolean functions in Grassmann graphs},
+arXiv:2411.16288 (2024).
+
+\bibitem{KLPR}
+S.~Kurz, I.~Landjev, F.~Pavese, and A.~Rousseva,
+\emph{The geometry of $(t\bmod q)$-arcs},
+arXiv:2211.16793 (2022).
+
+\bibitem{Nap}
+V.~Napolitano,
+\emph{Two character sets in finite linear spaces},
+Contrib.\ Discrete Math.\ \textbf{3} (2008), no.~1.
+\url{https://doi.org/10.55016/ojs/cdm.v3i1.61962}.
+
+% id: doi:10.1007/BF01388477
+\bibitem{PR}
+T.~Penttila and G.~F.~Royle,
+\emph{Sets of type $(m,n)$ in the affine and projective planes
+of order nine},
+Des.\ Codes Cryptogr.\ \textbf{6} (1995), 229--245.
+\url{https://doi.org/10.1007/BF01388477}.
+
+% id: doi:10.4230/LIPIcs.SAT.2026.40
+\bibitem{CaDiCaL}
+F.~Pollitt, M.~Fleury, K.~Fazekas, N.~Froleyks,
+A.~Schidler, D.~Schreiber, and A.~Biere,
+\emph{CaDiCaL 3.0},
+Proc.\ SAT 2026, LIPIcs \textbf{377} (2026), 40:1--40:12.
+\url{https://doi.org/10.4230/LIPIcs.SAT.2026.40}.
+
+% id: doi:10.1007/978-3-030-72013-1_12
+\bibitem{CakeLPR}
+Y.~K.~Tan, M.~J.~H.~Heule, and M.~O.~Myreen,
+\emph{\texttt{cake\_lpr}: Verified propagation redundancy
+checking in CakeML},
+Proc.\ TACAS 2021, LNCS \textbf{12652} (2021), 223--241.
+\url{https://doi.org/10.1007/978-3-030-72013-1_12}.
+
+\bibitem{TS66}
+M.~Tallini Scafati,
+\emph{$\{k,n\}$-archi di un piano grafico finito, con particolare riguardo a quelli con due caratteri. Note I, II},
+Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{40} (1966), 812--818 and 1020--1025.
+
+\bibitem{TS72}
+M.~Tallini Scafati,
+\emph{Calotte di tipo $(m,n)$ in uno spazio di Galois $S_{r,q}$},
+Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{53} (1972), 71--81.
+
+\bibitem{TS76}
+M.~Tallini Scafati,
+\emph{Sui $k$-insiemi di uno spazio di Galois $S_{r,q}$ a due soli caratteri nella dimensione $d$},
+Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Natur.\ (8) \textbf{60} (1976), 782--788.
+
+\bibitem{ZCert}
+L.~Marshall,
+\emph{Certificates for the non-existence of a set of type $(2,5)$ with respect to lines in $\PG(3,9)$},
+Zenodo, 2026. \url{https://doi.org/10.5281/zenodo.24259948}.
+
+\bibitem{ZNote}
+L.~Marshall,
+\emph{No set of type $(2,5)$ with respect to lines in $\PG(3,9)$},
+Zenodo, 2026. \url{https://doi.org/10.5281/zenodo.24451165}.
+
 \end{thebibliography}
-}
 
 \end{document}
