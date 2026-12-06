@@ -154,3 +154,7 @@ Verdict: no prior or conflicting claim found. Read depth: abstracts and search s
 
 The paper (Penttila and Royle, "Sets of type (m,n) in the affine and projective planes of order nine", Des. Codes Cryptogr. 6 (1995) 229-245) was read in full. For PG(2,9), its Table 6 lists 3 classes of 26-sets of type (2,5), with stabilisers of order 16, 26 and 80, and its Table 7 lists 7 classes of 35-sets, with orders 2, 16, 16, 32, 32, 40 and 64. Our independent classification gives the same numbers of classes and the same group orders. Neither table has a (2,5)-set with a stabiliser of order divisible by 3 in PG(2,9), Hall(9) or Hughes(9), which agrees with our finding that no (2,5)-set of PG(2,9) has a collineation of order 3 (section 1.4). The sets themselves were not compared point by point: the paper's data files are not available to us.
 - Not reached: Google Scholar, OSF, MathOverflow and GitHub code search directly; MathSciNet and zbMATH.
+
+## Addendum, 2026-12-06: Tallini Scafati 1976 read
+
+The statement in the attribution paragraph above ("I could not read any of Tallini Scafati's own papers") dates from 2026-11-11 and is out of date. Her 1976 paper (Rend. Accad. Naz. Lincei (8) 60 (1976), 782-788) was read on 2026-11-22 (pg39-type25 commit 91b42ba). Its Proposition V gives the explicit parameters (for q = 9: type (2,5) with 260 or 287 points) and quotes the result for lines from her 1972 paper (Rend. Accad. Naz. Lincei 53, 71-81, Proposition XIV). The 1966 and 1972 papers have still not been read.
